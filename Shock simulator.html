@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shock simulator</title>
+<meta name="claude:search" content="A step-by-step physiology flow chart of circulatory shock. The viewer picks cardiogenic, hypovolaemic, septic or anaphylactic, or neurogenic shock, then follows its route from cause to low pressure to the reflex response, or predicts what rises or falls. Live numbers, skin, pulse and neck vein clues change. Fits on one screen, chart left and controls right.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1719);--side:light-dark(#e2e6f5,#1b2136);--ink:light-dark(#0f2a30,#ecf6f7);--soft:light-dark(#4b666c,#a9c2c7);--line:light-dark(#c9d8db,#33484d);--edge:light-dark(#aeb8dc,#454f78);--bad:light-dark(#c03328,#ff8674);--badp:light-dark(#fbe4e0,#46221d);--sen:light-dark(#6a3aa8,#c3a3ff);--senp:light-dark(#ede3fa,#33244d);--fix:light-dark(#0b7466,#5fd6c0);--fixp:light-dark(#d8f1ec,#143d37);--on:light-dark(#fff,#101517)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(20px,3.2vh,30px);line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sen);outline-offset:2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+</head><body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,29vw,380px);height:100%}
+main{display:flex;flex-direction:column;gap:clamp(4px,1vh,10px);padding:clamp(10px,2vh,20px) clamp(12px,1.6vw,26px);min-height:0}
+#map{flex:1 1 0;min-height:0}#map svg{display:block;width:100%;height:100%}
+#ch text{font-size:15.500px;font-weight:600;text-anchor:middle}
+.n rect{fill:transparent;stroke:var(--line);stroke-width:1.500;stroke-dasharray:4 4;transition:fill .6s,stroke .6s}
+.n text{fill:var(--ink);opacity:0;transition:opacity .6s,fill .6s}
+.n.on{cursor:pointer}.n.on rect{stroke-dasharray:none;fill:var(--p);stroke:var(--c)}.n.on text{opacity:1}
+.n.now rect{fill:var(--c)}.n.now text{fill:var(--on)}
+.n.off rect{fill:var(--bg);stroke:var(--soft)}.n.off text{fill:var(--soft);text-decoration:line-through;opacity:1}
+.bad{--c:var(--bad);--p:var(--badp)}.sen{--c:var(--sen);--p:var(--senp)}.fix{--c:var(--fix);--p:var(--fixp)}
+.e{fill:none;stroke:var(--soft);stroke-width:2.500;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .8s ease,opacity .25s}
+.e.on{stroke-dashoffset:0;opacity:1}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:2px solid var(--ink)}
+.nums div{padding:5px 4px 0 0;font-size:13px;color:var(--soft)}
+.nums b{display:block;font-size:clamp(18px,3.1vh,28px);line-height:1.15;color:var(--ink);white-space:nowrap}
+aside{background:var(--side);display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px);padding:clamp(10px,2vh,20px) clamp(14px,1.5vw,22px);overflow-y:auto;min-height:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+aside button{min-height:clamp(36px,6vh,46px);border:1px solid var(--edge);border-radius:6px;background:var(--bg);padding:3px 6px;line-height:1.15;font-size:14px;transition:background-color .4s,color .4s}
+.two button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+#fig{flex:1 1 90px;min-height:90px}#fig svg{display:block;width:100%;height:100%}
+#fig text{fill:var(--ink);font-size:14px}#skin{fill:light-dark(#f0cdb4,#a9785c);transition:fill 1s}#skin.cold{fill:light-dark(#c3d3e6,#6f88a6)}#skin.warm{fill:light-dark(#f2a08c,#c0614c)}#beat{transform-origin:74px 95px;animation:b 1s infinite}@keyframes b{0%,45%,100%{transform:scale(1)}18%{transform:scale(1.3)}}
+#say{min-height:11.200em}h2{margin:0 0 4px;font-size:18px;line-height:1.2}#say p{margin:0}
+#fb{font-weight:700;margin-bottom:4px!important}
+#go,#ask button{background:var(--fix)!important;border-color:var(--fix);color:var(--on);font-weight:700;font-size:16px}
+#ask p{margin:0 0 6px;font-weight:600}
+.mode button{min-height:clamp(32px,5vh,40px)}.bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fix);transition:width .5s}
+@media(max-width:640px),(max-height:430px){.app{display:flex;flex-direction:column;height:auto}#map{height:300px;flex:none}#fig{height:140px;flex:none}aside button{min-height:44px}#say{min-height:9em}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+</style>
+<div class="app">
+<main>
+<h1>What happens in shock?</h1>
+<div id="map"><svg id="ch" viewBox="0 0 1000 600" role="group" aria-label="Flow chart of shock"><defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--soft)"/></marker></defs><g id="es"></g><g id="ns"></g></svg></div>
+<div class="nums" id="nums"></div>
+</main>
+<aside>
+<div class="two" role="group" aria-label="Type of shock" id="ty"></div>
+<div class="two mode" role="group" aria-label="Mode"><button type="button" id="ex">Explain</button><button type="button" id="pr">Predict first</button></div>
+<div id="fig"><svg viewBox="0 0 270 126" role="img" aria-labelledby="ft"><title id="ft">Patient with skin colour and heartbeat</title>
+<g id="skin" stroke="var(--ink)" stroke-width="2"><path d="M28 124V100Q28 66 58 64H76Q106 66 106 100V124Z"/><rect x="58" y="48" width="18" height="22" rx="6"/><circle cx="67" cy="32" r="21"/></g>
+<path id="neck" d="M72 53V68" stroke="var(--sen)" stroke-linecap="round"/><path id="beat" d="M74 106C58 95 62 82 70 84Q74 85 74 90Q75 85 80 84C88 84 90 95 74 106Z" fill="var(--bad)"/>
+<g id="cl"></g></svg></div>
+<div id="say" aria-live="polite"><p id="fb"></p><h2 id="t"></h2><p id="x"></p></div>
+<div id="ask" hidden><p id="q"></p><div class="two"><button type="button" id="up">↑ Rises</button><button type="button" id="dn">↓ Falls</button></div></div>
+<button type="button" id="go">Next</button>
+<div class="bar"><i id="pb"></i></div>
+<div class="two"><button type="button" id="bk">Back</button><button type="button" id="pl">Play all</button></div>
+</aside>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// id: [centre x, centre y, type, line 1, line 2, width]
+const ND={c1:[90,34,'bad','Myocardial','failure'],c2:[270,34,'bad','Fluid loss',''],c3:[470,34,'bad','Vasodilator','release'],c4:[680,34,'bad','↓↓ Sympathetic','nerve activity',150],
+con:[90,200,'bad','↓↓ Cardiac','contractility'],mc:[270,128,'bad','↓↓ Circulatory','filling pressure',150],vt:[470,128,'bad','↓↓ Venous tone',''],art:[680,128,'bad','↓↓ Arteriolar','tone'],cvp:[270,200,'bad','↓↓ Central','venous pressure'],fil:[270,272,'bad','↓↓ Cardiac','filling'],co:[470,272,'bad','↓↓ Cardiac','output'],tpr:[680,200,'bad','↓↓ Total peri-','pheral resistance',150],map:[680,272,'bad','↓↓ Mean arterial','pressure',150],
+bar:[890,200,'sen','↓↓ Baroreceptor','activity',150],isc:[890,290,'sen','Brain ischaemic','response',150],med:[890,420,'sen','Medullary','centres',150],
+par:[700,375,'fix','↓↓ Parasympa-','thetic activity',140],sym:[700,470,'fix','↑↑ Sympathetic','activity',140],
+hr:[500,345,'fix','↑↑ Heart rate',''],cn2:[500,397,'fix','↑↑ Contractility',''],ven:[500,449,'fix','↑↑ Venous tone',''],cap:[500,512,'fix','↓ Capillary','pressure'],ar2:[500,572,'fix','↑↑ Arteriolar','tone'],
+co2:[320,397,'fix','↑ Cardiac','output'],abs:[320,490,'fix','Fluid absorbed','into blood'],tp2:[320,572,'fix','↑↑ Total peri-','pheral resistance',150],mp2:[115,397,'fix','↑ Mean arterial','pressure'],flo:[115,572,'bad','↓↓ Organ','blood flow']};
+const ED=[['c1','con','M90 56V174'],['c2','mc','M270 56V102'],['c3','vt','M470 56V102'],['c3','art','M510 56V84H655V102'],['c4','art','M690 56V102'],['c4','vt','M630 56V76H490V102'],['c4','con','M630 56V76H110V174'],['vt','mc','M401 128H349'],['mc','cvp','M270 150V174'],['cvp','fil','M270 222V246'],['fil','co','M339 272H397'],['con','co','M90 222V308H470V298'],['art','tpr','M680 150V174'],['tpr','map','M680 222V246'],['co','map','M539 272H601'],
+['map','bar','M755 264H785V200H811'],['map','isc','M755 280H785V290H811'],['bar','med','M965 200H984V420H969'],['isc','med','M890 312V394'],['med','par','M815 412H792V375H774'],['med','sym','M815 428H792V470H774'],
+['par','hr','M630 375H602V338H573'],['sym','hr','M630 470H586V352H573'],['sym','cn2','M630 470H586V397H573'],['sym','ven','M630 470H586V449H573'],['sym','ar2','M630 470H586V572H573'],['ar2','cap','M500 550V538'],['cap','abs','M431 512H410V490H393'],['ar2','tp2','M431 572H399'],['abs','co2','M320 468V423'],['hr','co2','M431 345H410V397H393'],['cn2','co2','M431 397H393'],['ven','co2','M431 449H410V397H393'],['co2','mp2','M251 397H188'],['tp2','mp2','M245 572H215V486H115V423'],['tp2','flo','M245 572H188']];
+const N0=[70,70,19,4];
+const TY=[
+{n:'Cardiogenic',s:'Pump',m:[70,23,19,4],u:[70,23,19,12],h:[110,23,19,12],v:[110,23,26,12],nk:[3,'full'],sk:[8,'cold, clammy','cold'],pu:[7,'fast, weak'],d:[
+['The pump fails','Most often after a large heart attack: the muscle can no longer squeeze properly.',['c1'],0],
+['Each beat is weak','Contractility drops, so the ventricle ejects far less blood.',['con'],2,'Contractility:',0],
+['Output falls, veins fill','Blood that cannot be pumped backs up behind the heart. So venous pressure is high here, unlike in the other types.',['co'],1,'Central venous pressure:',1],
+['Pressure falls','Low cardiac output drags MAP down.',['map'],1,'Mean arterial pressure:',0]],
+H:'The rate climbs, but the damaged muscle can barely squeeze harder, and the extra work costs it oxygen.',V:'Arterioles and veins tighten. This lifts MAP, but the weak heart now pumps against more resistance.',A:'Fluid returns to the blood, but this heart is already overfilled, so it can worsen lung congestion.',E:'MAP rises to about 66, yet output stays very low. The problem is the pump, and it is still broken.'},
+{n:'Hypovolaemic',s:'Volume',u:[70,27,19,1],h:[110,27,19,1],v:[110,30,25,2],nk:[2,'flat'],sk:[8,'cold, clammy','cold'],pu:[7,'fast, weak'],d:[
+['Blood or fluid is lost','Bleeding, burns, or severe vomiting and diarrhoea.',['c2'],0],
+['The system is underfilled','With less volume in the circulation, less blood is pushed back towards the heart.',['mc','cvp'],1,'Central venous pressure:',0],
+['The heart has little to pump','The muscle is healthy, but poor filling means a small stroke volume.',['fil','co'],1,'Stroke volume:',0],
+['Pressure falls','Low cardiac output drags MAP down.',['map'],1,'Mean arterial pressure:',0]],
+H:'A healthy heart beats faster and harder, making the most of the little blood it gets.',V:'Veins squeeze blood back to the heart and arterioles raise resistance. MAP climbs.',A:'Tight arterioles lower capillary pressure, so fluid moves from the tissues into the blood. Very useful here.',E:'MAP climbs to about 82. It can look nearly normal while a patient is still bleeding, so a fast pulse matters.'},
+{n:'Septic, anaphylactic',s:'Pipes',w:[70,55,12,2],m:[70,70,12,4],u:[70,55,6.5,2],h:[120,60,6.5,2],v:[120,67,7.5,3],nk:[3,'flat'],sk:[1,'warm, flushed','warm'],pu:[7,'fast, bounding'],d:[
+['Vessels are told to relax','Infection or allergy releases vasodilators. Capillaries also leak, losing fluid.',['c3'],0],
+['Veins and arterioles open','Tone falls on both sides of the circulation.',['vt','art'],2,'Arteriolar tone:',0],
+['Blood pools in the veins','Relaxed veins hold more blood, so less returns to fill the heart.',['mc','cvp','fil','co'],3,'Cardiac filling:',0],
+['Resistance collapses','Wide-open arterioles let pressure drain away. This is the main reason MAP falls.',['tpr','map'],1,'Total peripheral resistance:',0]],
+H:'The heart races. In sepsis, output often ends up above normal; in anaphylaxis it usually stays low.',V:'The signal arrives, but the vasodilators blunt it. Resistance rises only slightly.',A:'Some fluid returns, but leaky capillaries lose it again.',E:'MAP reaches only about 60. The numbers here follow sepsis: high output, low pressure.'},
+{n:'Neurogenic',s:'Pipes',m:[58,68,19,4],w:[58,66,19,2],u:[58,66,13.5,2],nk:[3,'flat'],sk:[2,'warm, dry','warm'],pu:[2,'slow'],d:[
+['The nerves are cut off','A high spinal cord injury stops sympathetic signals reaching the heart and vessels.',['c4'],0],
+['Three effects at once','Contractility, venous tone and arteriolar tone all fall. The vagus still works, so the heart slows.',['con','vt','art'],2,'Heart rate:',0],
+['Blood pools in the veins','Relaxed veins hold more blood, so less returns to fill the heart.',['mc','cvp','fil','co'],3,'Central venous pressure:',0],
+['Resistance collapses','Open arterioles plus lower output bring MAP down.',['tpr','map'],1,'Total peripheral resistance:',0]]}];
+let k=0,predict=0,i=0,score=[0,0],tried={},timer=0,cur=[...N0],run=0,box=[0,0,1000,600],camRun=0;
+function build(T){const u=T.u,half=T.m,mid=T.w;
+const a=[['Normal circulation','MAP is 93. Choose a type of shock, then press Next to follow its route.',[],N0],...T.d.map(s=>[s[0],s[1],s[2],[N0,u,half,mid][s[3]],...s.slice(4)]),
+['Two alarms sound','Baroreceptors fire less. Below about 60 mmHg the brain itself is starved of blood, which sets off a stronger alarm.',['bar','isc'],u,'Baroreceptor firing:',0]];
+if(!T.v)return[...a,['The medulla responds','The medulla calls for full sympathetic drive.',['med'],u],
+['The orders are blocked','The vagus can ease off a little, but sympathetic signals cannot pass the injury. The heart and vessels never get the message.',['par','sym'],u],
+['No rescue','MAP stays near 52 with a slow pulse and warm skin. The body cannot compensate, so organs lose their blood flow.',['flo'],u]];
+return[...a,['Emergency orders go out','The medulla cuts parasympathetic activity and drives sympathetic activity hard.',['med','par','sym'],u,'Sympathetic activity:',1],
+['The heart races',T.H,['hr','cn2'],T.h,'Heart rate:',1],
+['The vessels clamp down',T.V,['ven','ar2','tp2'],T.v,'Total peripheral resistance:',1],
+['Fluid is pulled back',T.A,['cap','abs'],T.v,'Capillary pressure:',0],
+['Pressure partly recovers',T.E,['co2','mp2'],T.v],
+['The hidden cost',k===2?'Flow is badly shared out, so some organs starve even with a high output. If it goes on, damage becomes irreversible.':'Constriction protects the brain and heart by starving gut, kidneys and skin. If it goes on, damage becomes irreversible.',['flo'],T.v,'Blood flow to gut, kidneys and skin:',0]]}
+const steps=()=>build(TY[k]),at=(id,S=steps())=>S.findIndex(s=>s[2].includes(id));
+$('ty').innerHTML=TY.map((t,j)=>`<button type="button" id="y${j}">${t.n}</button>`).join('');
+$('es').innerHTML=ED.map((e,j)=>`<path class="e" id="e${j}" pathLength="1" d="${e[2]}"/>`).join('');
+$('ns').innerHTML=Object.entries(ND).map(([q,n])=>{const w=n[5]||138;return`<g class="n ${n[2]}" id="n-${q}"><rect x="${n[0]-w/2}" y="${n[1]-22}" width="${w}" height="44" rx="6"/><text x="${n[0]}" y="${n[1]+(n[4]?-3:5)}">${n[3]}</text><text x="${n[0]}" y="${n[1]+14}">${n[4]}</text></g>`}).join('');
+const arrow=(a,b)=>{const r=a/b-1;return Math.abs(r)<.02?'↔':r>0?'↑':'↓'};
+function nums(v){cur=v;const co=v[0]*v[1]/1000,m=co*v[2];$('nums').innerHTML=[['Heart rate',v[0],70,0,'bpm'],['SV',v[1],70,0,'mL'],['CO',co,4.9,1,'L/min'],['TPR',v[2],19,1,'units'],['CVP',v[3],4,0,'mmHg'],['MAP',m,93.1,0,'mmHg']].map(a=>`<div>${a[0]}<b>${arrow(a[1],a[2])} ${a[1].toFixed(a[3])}</b>${a[4]}</div>`).join('');
+$('neck').setAttribute('stroke-width',Math.min(7,Math.max(.8,v[3]*.6)))}
+function tween(ms,f){let t0=0;const go=n=>{t0=t0||n;const p=Math.min(1,(n-t0)/ms);if(f(p*p*(3-2*p))!==false&&p<1)requestAnimationFrame(go)};if(calm)f(1);else requestAnimationFrame(go)}
+function camera(jump){
+const W=$('map').clientWidth,HH=$('map').clientHeight,S=steps(),s=S[i];if(!W||!HH)return;
+let to=[0,0,1000,600];
+if(Math.min(W/1000,HH/600)<.72&&i>0&&i<S.length-1){const z=.92,w=Math.min(1000,W/z),h=Math.min(600,HH/z),xs=s[2].map(q=>ND[q][0]),ys=s[2].map(q=>ND[q][1]);
+const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;to=[Math.max(0,Math.min(1000-w,cx-w/2)),Math.max(0,Math.min(600-h,cy-h/2)),w,h]}
+const from=[...box],id=++camRun,set=()=>$('ch').setAttribute('viewBox',box.map(v=>v.toFixed(1)).join(' '));
+if(jump){box=to;return set()}
+tween(900,e=>{if(id!==camRun)return false;box=from.map((a,q)=>a+(to[q]-a)*e);set()})}
+function show(jump){
+const S=steps(),s=S[i],T=TY[k],lit={};
+for(const q in ND){const p=at(q,S),g=$('n-'+q),blk=!T.v&&q==='sym',y=p>=0&&p<=i;lit[q]=y&&!blk;g.classList.toggle('on',lit[q]);g.classList.toggle('off',blk&&y);g.classList.toggle('now',p===i&&!blk);
+if(y){g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`${ND[q][3]} ${ND[q][4]}: go to this step`);g.removeAttribute('aria-hidden')}else{['tabindex','role','aria-label'].forEach(a=>g.removeAttribute(a));g.setAttribute('aria-hidden','true')}}
+ED.forEach((e,j)=>{const y=lit[e[0]]&&lit[e[1]];$('e'+j).classList.toggle('on',y);if(y)$('e'+j).setAttribute('marker-end','url(#m)');else $('e'+j).removeAttribute('marker-end')});
+$('t').textContent=s[0];$('x').textContent=s[1];
+if(!calm&&!jump)[$('t'),$('x')].forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:600}));
+const c=(a,d)=>i>=a[0]?a[1]:d;$('cl').innerHTML=[['Skin',c(T.sk,'normal')],['Pulse',c(T.pu,'normal')],['Neck veins',c(T.nk,'normal')]].map((r,j)=>`<text x="114" y="${34+j*34}">${r[0]}: <tspan font-weight="700">${r[1]}</tspan></text>`).join('');
+$('skin').setAttribute('class',i>=T.sk[0]?T.sk[2]:'');$('beat').style.animationDuration=(60/s[3][0]).toFixed(2)+'s';
+const n=S[i+1],asks=predict&&n&&n[4];$('ask').hidden=!asks;$('go').hidden=!!asks;if(asks)$('q').textContent='What happens next? '+n[4];
+$('go').textContent=i===0?'Start':n?'Next':'Start again';$('pb').style.width=i/(S.length-1)*100+'%';
+[['ex',!predict],['pr',predict],...TY.map((_,j)=>['y'+j,j===k])].forEach(([b,v])=>$(b).setAttribute('aria-pressed',!!v));
+$('pl').textContent=timer?'Pause':'Play all';
+const id=++run,f=[...cur];if(jump)nums(s[3]);else tween(900,e=>{if(id!==run)return false;nums(f.map((a,q)=>a+(s[3][q]-a)*e))});
+camera(jump)}
+const halt=()=>{clearTimeout(timer);timer=0};
+function move(j,note=''){i=Math.max(0,Math.min(steps().length-1,j));$('fb').textContent=note;show()}
+function next(){const end=i===steps().length-1;if(end){score=[0,0];tried={}}move(end?0:i+1)}
+$('go').onclick=()=>{halt();next()};$('bk').onclick=()=>{halt();move(i-1)};
+[['up',1],['dn',0]].forEach(([b,a])=>$(b).onclick=()=>{const right=steps()[i+1][5]===a,key=k+'-'+(i+1);if(!tried[key]){tried[key]=1;score[1]++;if(right)score[0]++}move(i+1,`${right?'Correct.':'Not this time: it '+(a?'falls':'rises')+'.'} Score ${score[0]} of ${score[1]}`);($('ask').hidden?$('go'):$('up')).focus({preventScroll:true})});
+$('ex').onclick=()=>{predict=0;$('fb').textContent='';show()};$('pr').onclick=()=>{halt();predict=1;show()};
+TY.forEach((_,j)=>$('y'+j).onclick=()=>{halt();k=j;move(i?1:0)});
+$('pl').onclick=()=>{if(timer){halt();return show()}predict=0;if(i===steps().length-1)i=0;const go=()=>{if(i>=steps().length-1){halt();return show()}timer=setTimeout(go,6000);move(i+1)};go()};
+for(const q in ND){const g=$('n-'+q),f=()=>{const p=at(q);if(p>=0&&p<=i){halt();move(p)}};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!$('go').hidden&&i<steps().length-1){halt();next()}if(e.key==='ArrowLeft'){halt();move(i-1)}});
+const start=d=>{if(d){k=TY[d.k]?d.k:0;predict=d.predict?1:0;i=Math.max(0,Math.min(steps().length-1,d.i|0));if(Array.isArray(d.score))score=d.score;tried=d.tried||{}}show(true)};
+start();const hot=window.claude?.hot;hot?.snapshot?.(()=>({k,predict,i,score,tried}));if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
+const ro=new ResizeObserver(()=>camera(true));ro.observe($('map'));
+}
+</script>
+</body></html>
